@@ -775,6 +775,8 @@
         setTimeout(() => el.removeAttribute('data-mk-busy'), 350);
       });
       b.observe(el, { attributes: true, attributeFilter: ['disabled'] });
+      // Bleibt der Knopf aus einem anderen Grund gesperrt, soll der Balken nicht ewig stehen
+      setTimeout(() => { if (el.getAttribute('data-mk-busy') === '') { b.disconnect(); el.removeAttribute('data-mk-busy'); } }, 25000);
       return true;
     }, 12);
   }
@@ -787,8 +789,11 @@
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     warteBis(() => {
       const jetzt = offen();
-      if (jetzt.length <= vorher.length) return false;
-      for (const m of jetzt) if (!vorher.includes(m)) {
+      let neu = jetzt.filter((m) => !vorher.includes(m));
+      // Nur neu gezeichnet statt neu geöffnet: gleiche Klasse wie ein eben verschwundenes
+      if (jetzt.length <= vorher.length) neu = neu.filter((m) => !vorher.some((v) => !v.isConnected && v.className === m.className));
+      if (!neu.length) return false;
+      for (const m of neu) {
         const b = m.getBoundingClientRect();
         const alt = m.style.transformOrigin;
         m.style.transformOrigin = `${x - b.left}px ${y - b.top}px`;
